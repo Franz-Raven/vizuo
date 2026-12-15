@@ -1,4 +1,5 @@
 "use client";
+import AppImage from "@/components/ui/app-image";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -168,7 +169,8 @@ export default function CommunityPage() {
                     {moodboard.previewImages && moodboard.previewImages.length > 0 ? (
                       moodboard.previewImages.length === 1 ? (
                         <div className="relative w-full h-full bg-muted">
-                          <img
+                          <AppImage
+                            variant="thumb"
                             src={moodboard.previewImages[0]}
                             alt={moodboard.name}
                             className="w-full h-full object-cover"
@@ -181,7 +183,8 @@ export default function CommunityPage() {
                               key={idx}
                               className="relative bg-muted overflow-hidden"
                             >
-                              <img
+                              <AppImage
+                                variant="thumb"
                                 src={url}
                                 alt=""
                                 className="w-full h-full object-cover"

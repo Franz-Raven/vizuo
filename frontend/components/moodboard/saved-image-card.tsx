@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import AppImage from "@/components/ui/app-image";
 import { SavedImage } from "@/types/save-image";
 
 export default function SavedImageCard({ img }: { img: SavedImage }) {
@@ -18,11 +18,10 @@ export default function SavedImageCard({ img }: { img: SavedImage }) {
       </div>
 
       <div className="w-full h-auto">
-        <Image
+        <AppImage
+          variant="card"
           src={img.thumbnailUrl}
           alt={img.title}
-          width={500}
-          height={500}
           className="w-full h-auto object-cover"
         />
       </div>

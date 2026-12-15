@@ -1,10 +1,12 @@
 "use client"
+import AppImage from "@/components/ui/app-image";
 
 import { useState, useEffect } from "react"
 import BackgroundBlobs from "@/components/background-blobs"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
-import { getProfile, getProfileAssets, updateProfile, uploadImage } from "@/lib/api/profile"
+import { getProfileAssets, updateProfile, uploadImage } from "@/lib/api/profile"
+import { useAuth } from "@/context/auth-context"
 import { ProfileAsset } from "@/types/profile"
 import Header from "@/components/header"
 import { getSpaceImages, getAvailableForSpace, addToSpace, removeFromSpace } from "@/lib/api/save-image"
@@ -19,11 +21,15 @@ export default function ProfilePage() {
   const [isEditingSpace, setIsEditingSpace] = useState(false)
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
 
+  // The logged-in user is already loaded by AuthProvider; start from it instead of refetching.
+  // Empty images render as a neutral placeholder (no flash of a stranger's avatar/cover).
+  const { user: authUser, setUser: setAuthUser } = useAuth()
+
   const [user, setUser] = useState({
-    username: "",
-    avatar: "https://i.pinimg.com/736x/9f/4c/f0/9f4cf0f24b376077a2fcdab2e85c3584.jpg",
-    coverImage: "https://i.pinimg.com/1200x/45/c0/86/45c08695ac7400476965367aababdd3b.jpg",
-    bio: ""
+    username: authUser?.username ?? "",
+    avatar: authUser?.avatar ?? "",
+    coverImage: authUser?.coverImage ?? "",
+    bio: authUser?.bio ?? ""
   })
 
   const [editForm, setEditForm] = useState({ ...user })
@@ -36,40 +42,33 @@ export default function ProfilePage() {
   const tabs = ["Space", "Uploads", "Favorites"]
 
   useEffect(() => {
-    fetchUserData()
     fetchProfileAssets()
   }, [])
 
-  const fetchUserData = async () => {
-    try {
-      setIsLoading(true)
-      const response = await getProfile()
-      setUser(response.user)
-      setEditForm(response.user)
-    } catch (error) {
-      toast.error('Failed to load profile data');
-      console.error('Profile fetch error:', error);
-    } finally {
-      setIsLoading(false)
-    }
-  }
+  // Sync from AuthProvider once it has loaded (or changed), unless the user is mid-edit
+  useEffect(() => {
+    if (!authUser || isEditingProfile) return
+    setUser(authUser)
+    setEditForm(authUser)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authUser])
 
   const fetchProfileAssets = async () => {
     try {
       setLoadingAssets(true)
 
-      // isSpaceItem = true
-      const spaceImagesData = await getSpaceImages();
+      // The three requests are independent, so run them in parallel instead of one after another
+      const [spaceImagesData, availableImagesData, response] = await Promise.all([
+        getSpaceImages(),        // isSpaceItem = true
+        getAvailableForSpace(),  // isSpaceItem = false
+        getProfileAssets(),
+      ]);
+
       setSpaceImages(spaceImagesData);
-
-      // (isSpaceItem = false)
-      const availableImagesData = await getAvailableForSpace();
       setAvailableImages(availableImagesData);
-
-      const response = await getProfileAssets();
       setUploads(response.uploads || []);
       setFavorites(response.favorites || []);
-      
+
     } catch (error) {
       toast.error('Failed to load profile assets');
       console.error('Assets fetch error:', error);
@@ -181,8 +180,6 @@ export default function ProfilePage() {
 
       toast.success('Image uploaded successfully!')
     } catch (error) {
-      toast.error('Failed to load upload data');
-      console.error('Profile fetch error:', error);
       if (error instanceof Error) {
         toast.error("Failed to update image: " + error.message)
       } else {
@@ -212,6 +209,7 @@ export default function ProfilePage() {
       setIsLoading(true)
       const response = await updateProfile(editForm)
       setUser(response.user)
+      setAuthUser(response.user) // keep header/sidebar avatar & name in sync
       setIsEditingProfile(false)
       toast.success('Profile updated successfully!')
     } catch (error) {
@@ -242,7 +240,8 @@ export default function ProfilePage() {
             <div className="relative w-full h-48 md:h-64 rounded-2xl overflow-hidden shadow-2xl shadow-purple-300/30 group">
               {isEditingProfile ? (
                 <div className="relative w-full h-full">
-                  <img
+                  <AppImage
+                    variant="cover"
                     src={editForm.coverImage}
                     alt="Cover"
                     className="w-full h-full object-cover"
@@ -265,7 +264,8 @@ export default function ProfilePage() {
                   </div>
                 </div>
               ) : (
-                <img
+                <AppImage
+                  variant="cover"
                   src={user.coverImage}
                   alt="Cover"
                   className="w-full h-full object-cover"
@@ -277,7 +277,8 @@ export default function ProfilePage() {
               <div className="relative">
                 <div className="w-32 h-32 rounded-[2rem] bg-gradient-to-br from-[#A99DFF] via-[#8B7FCC] to-[#655E99] p-1 shadow-xl">
                   <div className="w-full h-full rounded-[1.75rem] overflow-hidden bg-card">
-                    <img
+                    <AppImage
+                      variant="avatarLarge"
                       src={isEditingProfile ? editForm.avatar : user.avatar}
                       alt={user.username}
                       className="w-full h-full object-cover"
@@ -463,7 +464,8 @@ export default function ProfilePage() {
                               >
                                 <GripVertical className="h-5 w-5 text-muted-foreground flex-shrink-0" />
                                 <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0">
-                                  <img
+                                  <AppImage
+                                    variant="mini"
                                     src={image.thumbnailUrl}
                                     alt={image.title}
                                     className="w-full h-full object-cover"
@@ -506,7 +508,8 @@ export default function ProfilePage() {
                               >
                                 <div className="flex items-center gap-3">
                                   <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
-                                    <img
+                                    <AppImage
+                                      variant="mini"
                                       src={asset.thumbnailUrl}
                                       alt={asset.title}
                                       className="w-full h-full object-cover"
@@ -538,11 +541,11 @@ export default function ProfilePage() {
                         key={item.id}
                         className="break-inside-avoid group relative overflow-hidden rounded-xl bg-card border border-border cursor-pointer transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1"
                       >
-                        <img
+                        <AppImage
+                          variant="card"
                           src={item.imageUrl}
                           alt={item.title}
                           className="w-full h-auto object-cover"
-                          loading="lazy"
                         />
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
                           <Button className="bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 shadow-lg border border-primary/20">

@@ -3,8 +3,11 @@
 import { useState } from "react";
 import type { UserSubscription } from "@/types/subscription";
 import { Crown } from "lucide-react";
-import SubscriptionModal from "@/components/subscription/subscription-modal";
+import dynamic from "next/dynamic";
 import { consumePremiumDownload, trackPremiumDownload } from "@/lib/api/download"
+
+// Only downloaded when the user first opens it
+const SubscriptionModal = dynamic(() => import("@/components/subscription/subscription-modal"), { ssr: false });
 
 type DownloadMenuProps = {
   imageId: number;
@@ -50,7 +53,6 @@ export default function DownloadMenu({
       const res = await fetch(url);
       if (!res.ok) throw new Error("Download failed");
 
-      console.log("isPremium:", isPremium, "canDownloadPremium:", canDownloadPremium);
       if (isPremium && canDownloadPremium) {
         try {
           await consumePremiumDownload()
@@ -162,11 +164,13 @@ export default function DownloadMenu({
         )}
       </div>
 
-      <SubscriptionModal
-        isOpen={showSubscriptionModal}
-        onClose={() => setShowSubscriptionModal(false)}
-        onSubscriptionChange={onSubscriptionChange}
-      />
+      {showSubscriptionModal && (
+        <SubscriptionModal
+          isOpen={showSubscriptionModal}
+          onClose={() => setShowSubscriptionModal(false)}
+          onSubscriptionChange={onSubscriptionChange}
+        />
+      )}
     </>
   );
 }

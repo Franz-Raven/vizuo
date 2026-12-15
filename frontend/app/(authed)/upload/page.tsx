@@ -1,4 +1,5 @@
 "use client"
+import AppImage from "@/components/ui/app-image";
 
 import { useState, useRef, KeyboardEvent, ChangeEvent, useEffect } from "react"
 import { useRouter } from "next/navigation"
@@ -282,7 +283,7 @@ export default function UploadPage() {
 
                   {thumbnail ? (
                     <div className="relative w-full rounded-2xl overflow-hidden border-2 border-primary bg-card group">
-                      <img src={thumbnailPreview} alt="Thumbnail preview" className="w-full h-auto object-contain" />
+                      <AppImage variant="full" src={thumbnailPreview} alt="Thumbnail preview" className="w-full h-auto object-contain" />
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
                         <button
                           onClick={() => thumbnailInputRef.current?.click()}

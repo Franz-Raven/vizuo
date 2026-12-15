@@ -1,10 +1,11 @@
 // src/components/comment/comment-item.tsx
 "use client";
+import AppImage from "@/components/ui/app-image";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CommentTree } from "@/types/comment";
 import CommentForm from "./comment-form";
-import { getProfile } from "@/lib/api/profile";
+import { useAuth } from "@/context/auth-context";
 
 type CommentItemProps = {
   comment: CommentTree;
@@ -12,8 +13,6 @@ type CommentItemProps = {
   onReply: (content: string, parentId: number) => Promise<void> | void;
   onDelete: (commentId: number) => Promise<void> | void;
 };
-
-let cachedCurrentUserId: number | null | undefined = undefined;
 
 export default function CommentItem({
   comment,
@@ -25,36 +24,9 @@ export default function CommentItem({
   const [replying, setReplying] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadUser = async () => {
-      if (typeof window === "undefined") return;
-
-      if (cachedCurrentUserId !== undefined) {
-        if (active) setCurrentUserId(cachedCurrentUserId);
-        return;
-      }
-
-      try {
-        const res = await getProfile();
-        const id = res.user?.id ?? null;
-        cachedCurrentUserId = id;
-        if (active) setCurrentUserId(id);
-      } catch {
-        cachedCurrentUserId = null;
-        if (active) setCurrentUserId(null);
-      }
-    };
-
-    loadUser();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  // From AuthProvider: one shared fetch, and always the currently logged-in user
+  const { user } = useAuth();
+  const currentUserId = user?.id ?? null;
 
   const isOwner = currentUserId !== null && comment.userId === currentUserId;
 
@@ -100,7 +72,8 @@ export default function CommentItem({
         <div className="flex gap-3">
           <div className="h-9 w-9 flex-shrink-0 overflow-hidden rounded-full bg-muted flex items-center justify-center text-xs font-medium">
             {comment.userAvatar ? (
-              <img
+              <AppImage
+                variant="avatar"
                 src={comment.userAvatar}
                 alt={comment.username ?? "User avatar"}
                 className="h-full w-full object-cover"

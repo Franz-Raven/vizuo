@@ -16,6 +16,8 @@ public class ImageResponse {
     private String uploaderUsername;
     private String uploaderAvatar;
     private boolean likedByCurrentUser;
+    private Integer width;
+    private Integer height;
 
     public ImageResponse() {}
 
@@ -106,6 +108,19 @@ public class ImageResponse {
 
     public String getUploaderAvatar() { return uploaderAvatar; }
     public void setUploaderAvatar(String uploaderAvatar) { this.uploaderAvatar = uploaderAvatar; }
+
+    public Integer getWidth() { return width; }
+    public void setWidth(Integer width) { this.width = width; }
+
+    public Integer getHeight() { return height; }
+    public void setHeight(Integer height) { this.height = height; }
+
+    /** Sets the image's pixel size and returns this, for use right after the constructor. */
+    public ImageResponse withSize(Integer width, Integer height) {
+        this.width = width;
+        this.height = height;
+        return this;
+    }
 
     public boolean isLikedByCurrentUser() { return likedByCurrentUser; }
     public void setLikedByCurrentUser(boolean likedByCurrentUser) { this.likedByCurrentUser = likedByCurrentUser; }

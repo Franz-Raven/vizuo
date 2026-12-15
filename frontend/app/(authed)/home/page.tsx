@@ -1,20 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { SendHorizontal } from "lucide-react";
 import Header from "@/components/header";
 import BackgroundBlobs from "@/components/background-blobs";
 import { getHomeAssets, searchHomeAssets } from "@/lib/api/home";
 import { likeAsset, unlikeAsset } from "@/lib/api/like";
-import { getSavedImages, saveImage, unsaveImage } from "@/lib/api/save-image";
+import { saveImage, unsaveImage } from "@/lib/api/save-image";
 import { getMoodboards, assignSavedImagesToMoodboard } from "@/lib/api/moodboard";
+import { useMoodboards, useSavedImages } from "@/lib/swr";
 import { Asset } from "@/types/asset";
 import { ImageResponse } from "@/types/home";
 import { SavedImage } from "@/types/save-image";
-import { Moodboard } from "@/types/moodboard";
-import AssetViewerModal from "@/components/preview/asset-viewer-modal";
-import OrganizeModal from "@/components/moodboard/organize-modal";
+
+// Modals are downloaded only the first time they open, keeping the feed's initial JS small
+const AssetViewerModal = dynamic(() => import("@/components/preview/asset-viewer-modal"), { ssr: false });
+const OrganizeModal = dynamic(() => import("@/components/moodboard/organize-modal"), { ssr: false });
 
 const LazyAssetGrid = lazy(() => import("@/components/home/assetgrid"));
 
@@ -22,23 +25,65 @@ function normalizeQuery(q: string) {
   return q.trim().replace(/\s+/g, " ");
 }
 
+// Snapshot of the feed taken when leaving Home. Coming back within a few minutes
+// (e.g. after opening a moodboard) restores the list and scroll position instantly
+// instead of refetching from the top.
+type FeedSnapshot = {
+  query: string;
+  assets: Asset[];
+  fullAssets: ImageResponse[];
+  cursor: string | null;
+  hasMore: boolean;
+  scrollY: number;
+  savedAt: number;
+};
+
+const FEED_SNAPSHOT_TTL_MS = 5 * 60 * 1000;
+let feedSnapshot: FeedSnapshot | null = null;
+
+function readFreshSnapshot(): FeedSnapshot | null {
+  if (!feedSnapshot) return null;
+  return Date.now() - feedSnapshot.savedAt < FEED_SNAPSHOT_TTL_MS ? feedSnapshot : null;
+}
+
+/** Scrolls to y once the restored grid is tall enough (masonry lays out over a few frames). */
+function restoreScroll(y: number) {
+  let attempts = 0;
+  const step = () => {
+    window.scrollTo(0, y);
+    attempts += 1;
+    if (Math.abs(window.scrollY - y) > 2 && attempts < 30) {
+      requestAnimationFrame(step);
+    }
+  };
+  requestAnimationFrame(step);
+}
+
 export default function HomePage() {
-  const [searchInput, setSearchInput] = useState("");
-  const [submittedSearch, setSubmittedSearch] = useState("");
+  // Read once on mount (pure read, safe under React strict mode's double render)
+  const [restored] = useState(readFreshSnapshot);
+
+  const [searchInput, setSearchInput] = useState(restored?.query ?? "");
+  const [submittedSearch, setSubmittedSearch] = useState(restored?.query ?? "");
   const normalizedSearch = useMemo(
     () => normalizeQuery(submittedSearch),
     [submittedSearch]
   );
   const isSearchMode = normalizedSearch.length > 0;
 
-  const [assets, setAssets] = useState<Asset[]>([]);
-  const [fullAssets, setFullAssets] = useState<ImageResponse[]>([]);
+  const [assets, setAssets] = useState<Asset[]>(() => restored?.assets ?? []);
+  const [fullAssets, setFullAssets] = useState<ImageResponse[]>(() => restored?.fullAssets ?? []);
 
+  // Saved images and moodboards come from the shared cache (also used by the moodboard page)
+  const { savedImages, setSavedImages, refresh: refreshSavedImages } = useSavedImages();
+  const { moodboards, setMoodboards } = useMoodboards();
   const [savedImageIds, setSavedImageIds] = useState<number[]>([]);
-  const [savedImages, setSavedImages] = useState<SavedImage[]>([]);
-  const [moodboards, setMoodboards] = useState<Moodboard[]>([]);
 
-  const [loadingMain, setLoadingMain] = useState(true);
+  useEffect(() => {
+    setSavedImageIds(savedImages.map((s) => s.imageId));
+  }, [savedImages]);
+
+  const [loadingMain, setLoadingMain] = useState(!restored);
 
   const [viewerOpen, setViewerOpen] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState<ImageResponse | null>(null);
@@ -46,15 +91,52 @@ export default function HomePage() {
   const [isOrganizeOpen, setIsOrganizeOpen] = useState(false);
   const [organizeSavedIds, setOrganizeSavedIds] = useState<number[]>([]);
 
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(true);
+  const [cursor, setCursor] = useState<string | null>(restored?.cursor ?? null);
+  const [hasMore, setHasMore] = useState(restored?.hasMore ?? true);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  const seenIdsRef = useRef<Set<number>>(new Set());
+  const seenIdsRef = useRef<Set<number>>(
+    new Set(restored?.fullAssets.map((a) => a.id) ?? [])
+  );
+  // Which query the feed currently shows; lets the fetch effect skip a restored feed
+  const loadedQueryRef = useRef<string | null>(restored ? restored.query : null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const fetchingRef = useRef(false);
 
   const pathname = usePathname();
+
+  // Refs mirror state so the card callbacks below can stay stable (memoized cards don't re-render)
+  const fullAssetsRef = useRef<ImageResponse[]>([]);
+  fullAssetsRef.current = fullAssets;
+  const savedImageIdsRef = useRef<number[]>([]);
+  savedImageIdsRef.current = savedImageIds;
+
+  const savedImageIdSet = useMemo(() => new Set(savedImageIds), [savedImageIds]);
+
+  // Keep the latest feed state and scroll position, and snapshot them when leaving the page
+  const latestFeedRef = useRef({ query: "", assets, fullAssets, cursor, hasMore, loadingMain });
+  latestFeedRef.current = { query: normalizedSearch, assets, fullAssets, cursor, hasMore, loadingMain };
+  const scrollYRef = useRef(restored?.scrollY ?? 0);
+
+  useEffect(() => {
+    if (restored) {
+      feedSnapshot = null;
+      restoreScroll(restored.scrollY);
+    }
+
+    const onScroll = () => {
+      scrollYRef.current = window.scrollY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      const { loadingMain: stillLoading, ...feed } = latestFeedRef.current;
+      if (!stillLoading && feed.assets.length > 0) {
+        feedSnapshot = { ...feed, scrollY: scrollYRef.current, savedAt: Date.now() };
+      }
+    };
+  }, [restored]);
 
   const mapToAsset = (item: ImageResponse): Asset => ({
     id: item.id,
@@ -63,7 +145,9 @@ export default function HomePage() {
     creator: item.uploaderUsername || "Unknown",
     likes: item.likesCount ?? 0,
     image: item.thumbnailUrl || "",
-    isLiked: item.likedByCurrentUser ?? false
+    isLiked: item.likedByCurrentUser ?? false,
+    width: item.width ?? null,
+    height: item.height ?? null
   });
 
   const resetFeedState = () => {
@@ -80,16 +164,9 @@ export default function HomePage() {
     setLoadingMain(true);
 
     try {
-      const [feed, savedData, boardData] = await Promise.all([
-        modeQuery
-          ? searchHomeAssets(modeQuery, 15, null)
-          : getHomeAssets(15, null),
-        getSavedImages(),
-        getMoodboards()
-      ]);
-
-      const saved = savedData as SavedImage[];
-      const savedIds = saved.map((s) => s.imageId);
+      const feed = modeQuery
+        ? await searchHomeAssets(modeQuery, 15, null)
+        : await getHomeAssets(15, null);
 
       const newFull: ImageResponse[] = [];
       const newAssets: Asset[] = [];
@@ -106,10 +183,7 @@ export default function HomePage() {
 
       setFullAssets(newFull);
       setAssets(newAssets);
-
-      setSavedImages(saved);
-      setSavedImageIds(savedIds);
-      setMoodboards(boardData);
+      loadedQueryRef.current = modeQuery;
 
       setCursor(feed.nextCursor);
       setHasMore(!!feed.nextCursor);
@@ -129,6 +203,8 @@ export default function HomePage() {
 
     async function run() {
       if (pathname !== "/home") return;
+      // Feed restored from a snapshot for this same query: nothing to fetch
+      if (loadedQueryRef.current === normalizedSearch && latestFeedRef.current.assets.length > 0) return;
       resetFeedState();
       try {
         await fetchInitial(normalizedSearch);
@@ -197,15 +273,15 @@ export default function HomePage() {
     return () => io.disconnect();
   }, [cursor, hasMore, isSearchMode, normalizedSearch]);
 
-  const handleSelectAsset = (id: number) => {
-    const found = fullAssets.find((a) => a.id === id);
+  const handleSelectAsset = useCallback((id: number) => {
+    const found = fullAssetsRef.current.find((a) => a.id === id);
     if (found) {
       setSelectedAsset(found);
       setViewerOpen(true);
     }
-  };
+  }, []);
 
-  const handleToggleLike = async (id: number, currentlyLiked: boolean) => {
+  const handleToggleLike = useCallback(async (id: number, currentlyLiked: boolean) => {
     setAssets((prev) =>
       prev.map((asset) =>
         asset.id === id
@@ -262,10 +338,10 @@ export default function HomePage() {
         )
       );
     }
-  };
+  }, []);
 
-  const handleToggleSave = async (imageId: number) => {
-    const isCurrentlySaved = savedImageIds.includes(imageId);
+  const handleToggleSave = useCallback(async (imageId: number) => {
+    const isCurrentlySaved = savedImageIdsRef.current.includes(imageId);
 
     setSavedImageIds((prev) =>
       isCurrentlySaved ? prev.filter((id) => id !== imageId) : [...prev, imageId]
@@ -277,13 +353,15 @@ export default function HomePage() {
       } else {
         await saveImage(imageId);
       }
+      // Refresh the shared cache so the moodboard page sees the change
+      void refreshSavedImages();
     } catch (error) {
       console.error(error);
       setSavedImageIds((prev) =>
         isCurrentlySaved ? [...prev, imageId] : prev.filter((id) => id !== imageId)
       );
     }
-  };
+  }, [refreshSavedImages]);
 
   const handleSaveToMoodboards = async (imageId: number) => {
     try {
@@ -387,7 +465,7 @@ export default function HomePage() {
                 assets={assets}
                 searchQuery={""}
                 onToggleLike={handleToggleLike}
-                savedImageIds={savedImageIds}
+                savedImageIds={savedImageIdSet}
                 onToggleSave={handleToggleSave}
                 onSelect={handleSelectAsset}
               />
@@ -426,6 +504,7 @@ export default function HomePage() {
         />
       )}
 
+      {isOrganizeOpen && (
       <OrganizeModal
         open={isOrganizeOpen}
         onClose={() => setIsOrganizeOpen(false)}
@@ -437,6 +516,7 @@ export default function HomePage() {
         preselectedSavedIds={organizeSavedIds}
         disableBack
       />
+      )}
     </div>
   );
 }

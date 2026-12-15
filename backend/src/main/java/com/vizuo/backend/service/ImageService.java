@@ -93,6 +93,8 @@ public class ImageService {
             try {
                 CloudinaryUploadResult uploadResult = cloudinaryService.uploadImageWithMeta(previewFiles.get(0), "thumbnails");
                 thumbnailUrl = uploadResult.getUrl();
+                image.setWidth(uploadResult.getWidth());
+                image.setHeight(uploadResult.getHeight());
             } catch (Exception e) {
                 throw new RuntimeException("Failed to upload thumbnail: " + e.getMessage());
             }
@@ -478,7 +480,8 @@ public class ImageService {
                 image.getCreatedAt(),
                 likesCount,
                 uploaderUsername,
-                uploaderAvatar);
+                uploaderAvatar)
+                .withSize(image.getWidth(), image.getHeight());
     }
 
     private ImageResponse toResponse(Image image, Long currentUserId) {
@@ -501,7 +504,8 @@ public class ImageService {
                 likesCount,
                 uploaderUsername,
                 uploaderAvatar,
-                likedByCurrentUser);
+                likedByCurrentUser)
+                .withSize(image.getWidth(), image.getHeight());
     }
 
     private List<AttachmentInfo> buildAttachmentInfoList(Image image) {

@@ -39,6 +39,13 @@ public class Image {
     @CollectionTable(name = "image_attachments", joinColumns = @JoinColumn(name = "image_id"))
     private List<ImageAttachment> attachments;
 
+    /** Pixel size of the thumbnail, so the frontend can reserve space before it loads. */
+    @Column(name = "width")
+    private Integer width;
+
+    @Column(name = "height")
+    private Integer height;
+
     @Column(name = "is_premium")
     private Boolean isPremium = false;
 
@@ -84,6 +91,12 @@ public class Image {
 
     public List<ImageAttachment> getAttachments() { return attachments;}
     public void setAttachments(List<ImageAttachment> attachments) { this.attachments = attachments;}
+
+    public Integer getWidth() { return width; }
+    public void setWidth(Integer width) { this.width = width; }
+
+    public Integer getHeight() { return height; }
+    public void setHeight(Integer height) { this.height = height; }
 
     public Boolean getPremium() { return isPremium; }
     public void setPremium(Boolean premium) { isPremium = premium; }

@@ -1,4 +1,5 @@
 "use client"
+import AppImage from "@/components/ui/app-image";
 
 import { useState, useEffect, useCallback } from "react"
 import ChatList from "@/components/messaging/chat-list"
@@ -11,7 +12,7 @@ import {
   getOrCreateConversation,
   searchUsers
 } from "@/lib/api/conversations"
-import { getProfile } from "@/lib/api/profile"
+import { useAuth } from "@/context/auth-context"
 import { toast } from "sonner"
 import Header from "@/components/header"
 import { webSocketService } from "@/lib/api/websocket";
@@ -38,7 +39,9 @@ export default function MessagingPage() {
   const [messages, setMessages] = useState<Message[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [isLoadingMessages, setIsLoadingMessages] = useState(false)
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
+  // Logged-in user comes from AuthProvider (already fetched once for the whole app)
+  const { user: authUser } = useAuth()
+  const currentUser: CurrentUser | null = authUser
   
   const [searchQuery, setSearchQuery] = useState<string>("")
   const [searchResults, setSearchResults] = useState<User[]>([])
@@ -57,12 +60,10 @@ export default function MessagingPage() {
 
   useEffect(() => {
   if (currentUser?.id && !webSocketService.isConnected()) {
-    console.log("Connecting WebSocket for user:", currentUser.id);
     
     webSocketService.connect(currentUser.id)
       .then(() => {
         setIsWsConnected(true);
-        console.log("WebSocket connected successfully");
       })
       .catch((error) => {
         console.error("Failed to connect WebSocket:", error);
@@ -71,7 +72,6 @@ export default function MessagingPage() {
   }
 
   return () => {
-    console.log("Cleaning up WebSocket connection");
     webSocketService.disconnect();
     setIsWsConnected(false);
   };
@@ -80,12 +80,10 @@ export default function MessagingPage() {
   useEffect(() => {
     if (!selectedConversation?.id || !isWsConnected) return
 
-    console.log("Subscribing to conversation:", selectedConversation.id)
 
     const unsubscribe = webSocketService.subscribeToMessages(
       selectedConversation.id,
       (newMessage: Message) => {
-        console.log("Received WebSocket message:", newMessage)
         
         setMessages((prev) => {
           if (prev.some(m => m.id === newMessage.id)) {
@@ -114,7 +112,6 @@ export default function MessagingPage() {
     const unsubscribe = webSocketService.subscribeToTyping(
       selectedConversation.id,
       ({ isTyping, userId }: { isTyping: boolean; userId: number }) => {
-        console.log("Typing indicator:", { isTyping, userId })
         setTypingUsers((prev) => {
           if (isTyping) {
             return { ...prev, [userId]: true }
@@ -130,7 +127,6 @@ export default function MessagingPage() {
   }, [selectedConversation?.id, isWsConnected])
 
   useEffect(() => {
-    fetchCurrentUser()
     fetchConversations()
   }, [])
 
@@ -152,16 +148,6 @@ export default function MessagingPage() {
       setShowSearchResults(false)
     }
   }, [searchQuery])
-
-  const fetchCurrentUser = async (): Promise<void> => {
-    try {
-      const response = await getProfile()
-      setCurrentUser(response.user)
-    } catch (error) {
-      toast.error("Failed to load user data")
-      console.error("User fetch error:", error)
-    }
-  }
 
   const fetchConversations = async (): Promise<void> => {
     try {
@@ -257,11 +243,9 @@ export default function MessagingPage() {
     if (!selectedConversation || !currentUser) return
     try {
       if (isWsConnected) {
-        console.log("Sending message via WebSocket")
         webSocketService.sendMessage(selectedConversation.id, content)
       }
       else {
-        console.log("Sending message via REST API instead")
         const response = await sendMessage(selectedConversation.id, content);
         setMessages(prev => [...prev, response.message])
         await fetchConversations() // refresh to update last message
@@ -370,7 +354,8 @@ export default function MessagingPage() {
                       >
                         <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden">
                           {user.avatar ? (
-                            <img 
+                            <AppImage 
+                              variant="avatar" 
                               src={user.avatar} 
                               alt={user.username}
                               className="w-full h-full object-cover"

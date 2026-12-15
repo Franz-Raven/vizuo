@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import AppImage from "@/components/ui/app-image";
 import { OrganizeModalProps } from "@/types/moodboard";
 
 export default function OrganizeModal({
@@ -166,11 +166,10 @@ export default function OrganizeModal({
                       }`}
                     >
                       <div className="w-full h-auto">
-                        <Image
+                        <AppImage
+                          variant="card"
                           src={img.thumbnailUrl}
                           alt={img.title}
-                          width={400}
-                          height={400}
                           className="w-full h-auto object-cover"
                         />
                       </div>
