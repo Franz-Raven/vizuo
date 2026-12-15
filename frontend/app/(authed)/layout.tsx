@@ -2,7 +2,6 @@
 
 import type React from "react"
 import Sidebar from "@/components/sidebar"
-import "../globals.css"
 import ToasterProvider from "@/components/toaster"
 import { AuthProvider } from "@/context/auth-context"
 

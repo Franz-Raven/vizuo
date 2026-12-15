@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { UserSubscription } from "@/types/subscription";
 import { Crown } from "lucide-react";
 import SubscriptionModal from "@/components/subscription/subscription-modal";
-import { usePremiumDownload, trackPremiumDownload } from "@/lib/api/download"
+import { consumePremiumDownload, trackPremiumDownload } from "@/lib/api/download"
 
 type DownloadMenuProps = {
   imageId: number;
@@ -53,7 +53,7 @@ export default function DownloadMenu({
       console.log("isPremium:", isPremium, "canDownloadPremium:", canDownloadPremium);
       if (isPremium && canDownloadPremium) {
         try {
-          await usePremiumDownload()
+          await consumePremiumDownload()
           await trackPremiumDownload(imageId)
           if (onSubscriptionChange) {
             onSubscriptionChange()

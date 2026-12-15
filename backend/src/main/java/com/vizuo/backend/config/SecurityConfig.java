@@ -1,6 +1,7 @@
 package com.vizuo.backend.config;
 
 import com.vizuo.backend.security.CookieJwtAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -26,9 +27,12 @@ import java.util.Arrays;
 public class SecurityConfig {
 
     private final CookieJwtAuthenticationFilter jwtFilter;
+    private final String[] allowedOrigins;
 
-    public SecurityConfig(CookieJwtAuthenticationFilter jwtFilter) {
+    public SecurityConfig(CookieJwtAuthenticationFilter jwtFilter,
+                          @Value("${app.cors.allowed-origins}") String[] allowedOrigins) {
         this.jwtFilter = jwtFilter;
+        this.allowedOrigins = allowedOrigins;
     }
 
     @Bean
@@ -60,7 +64,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000", "http://localhost"));
+        configuration.setAllowedOrigins(Arrays.stream(allowedOrigins).map(String::trim).toList());
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);

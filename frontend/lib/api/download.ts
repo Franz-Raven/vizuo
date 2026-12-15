@@ -1,7 +1,7 @@
 import { apiRequest } from '../api'
 import type { UserSubscription } from '@/types/subscription'
 
-export async function usePremiumDownload(): Promise<UserSubscription> {
+export async function consumePremiumDownload(): Promise<UserSubscription> {
   return apiRequest<UserSubscription>('/downloads/premium/use', {
     method: 'POST',
   })

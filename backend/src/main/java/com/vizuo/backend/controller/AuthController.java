@@ -4,6 +4,7 @@ import com.vizuo.backend.dto.AuthResponse;
 import com.vizuo.backend.dto.LoginRequest;
 import com.vizuo.backend.dto.RegisterRequest;
 import com.vizuo.backend.service.AuthService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -14,13 +15,15 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "http://localhost:3000", allowCredentials = "true")
 public class AuthController {
 
     private final AuthService authService;
+    private final boolean secureCookies;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService,
+                          @Value("${app.cookie.secure}") boolean secureCookies) {
         this.authService = authService;
+        this.secureCookies = secureCookies;
     }
 
     @PostMapping("/register")
@@ -30,7 +33,7 @@ public class AuthController {
 
             ResponseCookie cookie = ResponseCookie.from("authToken", response.getToken())
                     .httpOnly(true)
-                    .secure(false) // set to true in production (https)
+                    .secure(secureCookies)
                     .sameSite("Lax")
                     .path("/")
                     .maxAge(Duration.ofDays(7))
@@ -38,7 +41,7 @@ public class AuthController {
 
             ResponseCookie roleCookie = ResponseCookie.from("userRole", response.getRole())
                     .httpOnly(true) // must be readable by Next middleware
-                    .secure(false)
+                    .secure(secureCookies)
                     .sameSite("Lax")
                     .path("/")
                     .maxAge(Duration.ofDays(7))
@@ -61,7 +64,7 @@ public class AuthController {
 
             ResponseCookie cookie = ResponseCookie.from("authToken", response.getToken())
                     .httpOnly(true)
-                    .secure(false) // set to true in production (https)
+                    .secure(secureCookies)
                     .sameSite("Lax")
                     .path("/")
                     .maxAge(Duration.ofDays(7))
@@ -69,7 +72,7 @@ public class AuthController {
 
             ResponseCookie roleCookie = ResponseCookie.from("userRole", response.getRole())
                     .httpOnly(false) // must be readable by Next middleware
-                    .secure(false)
+                    .secure(secureCookies)
                     .sameSite("Lax")
                     .path("/")
                     .maxAge(Duration.ofDays(7))
@@ -89,7 +92,7 @@ public class AuthController {
     public ResponseEntity<?> logout() {
         ResponseCookie cookie = ResponseCookie.from("authToken", "")
                 .httpOnly(true)
-                .secure(false)
+                .secure(secureCookies)
                 .sameSite("Lax")
                 .path("/")
                 .maxAge(0)
@@ -97,7 +100,7 @@ public class AuthController {
 
         ResponseCookie roleCookie = ResponseCookie.from("userRole", "")
                 .httpOnly(false)
-                .secure(false)
+                .secure(secureCookies)
                 .sameSite("Lax")
                 .path("/")
                 .maxAge(0)

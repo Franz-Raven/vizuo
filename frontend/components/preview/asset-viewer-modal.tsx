@@ -40,9 +40,9 @@ export default function AssetViewerModal({
   const [moreOpen, setMoreOpen] = useState(false);
   const [currentSubscription, setCurrentSubscription] = useState<UserSubscription | null>(null)
 
-  if (!open) return null;
-
   useEffect(() => {
+    if (!open) return
+
     let active = true
 
     ;(async () => {
@@ -62,7 +62,10 @@ export default function AssetViewerModal({
     return () => {
       active = false
     }
-  }, [])
+  }, [open])
+
+  // Early return must come after all hooks (Rules of Hooks).
+  if (!open) return null;
   const handleShare = () => {
     const url = window.location.href;
     if (navigator.share) {

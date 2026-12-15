@@ -1,4 +1,5 @@
-const API_BASE_URL = "http://localhost:8080/api";
+// Same-origin path; next.config.ts proxies /api/* to the backend (BACKEND_URL).
+const API_BASE_URL = "/api";
 
 export async function apiRequest<T>(
   endpoint: string,
