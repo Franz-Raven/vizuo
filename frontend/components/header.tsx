@@ -1,4 +1,5 @@
 "use client"
+import AppImage from "@/components/ui/app-image";
 
 import React, { useEffect, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
@@ -7,8 +8,11 @@ import { logoutUser } from "@/lib/api/auth"
 import { navItems } from "@/types/navigation"
 import IconCell from "@/components/ui/icon-cell"
 import PrimaryButton from "./ui/primary-button"
-import SubscriptionModal from "@/components/subscription/subscription-modal"
+import dynamic from "next/dynamic"
 import { useAuth } from "@/context/auth-context"
+
+// Only downloaded when the user first opens it
+const SubscriptionModal = dynamic(() => import("@/components/subscription/subscription-modal"), { ssr: false })
 
 export default function Header() {
   const router = useRouter()
@@ -108,7 +112,8 @@ export default function Header() {
               >
                 <div className="h-9 w-9 overflow-hidden rounded-full bg-muted flex items-center justify-center">
                   {user?.avatar ? (
-                    <img
+                    <AppImage
+                      variant="avatar"
                       src={user.avatar}
                       alt={user.username}
                       className="h-full w-full object-cover"
@@ -127,7 +132,8 @@ export default function Header() {
                   <div className="flex items-center gap-3 border-b border-border px-4 py-3">
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
                       {user?.avatar ? (
-                        <img
+                        <AppImage
+                          variant="avatar"
                           src={user.avatar}
                           alt={user.username}
                           className="h-full w-full object-cover"
@@ -291,10 +297,12 @@ export default function Header() {
         </div>
       )}
 
-      <SubscriptionModal 
-        isOpen={showSubscriptionModal} 
-        onClose={() => setShowSubscriptionModal(false)} 
-      />
+      {showSubscriptionModal && (
+        <SubscriptionModal 
+          isOpen={showSubscriptionModal} 
+          onClose={() => setShowSubscriptionModal(false)} 
+        />
+      )}
     </>
   )
 }

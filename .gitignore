@@ -62,3 +62,6 @@ frontend/next-env.d.ts
 .idea/
 *.iml
 *.pem
+
+# Claude Code personal settings
+.claude/settings.local.json

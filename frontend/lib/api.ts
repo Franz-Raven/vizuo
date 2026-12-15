@@ -1,3 +1,5 @@
+import { trackRequest } from "@/lib/server-status";
+
 // Same-origin path; next.config.ts proxies /api/* to the backend (BACKEND_URL).
 const API_BASE_URL = "/api";
 
@@ -21,15 +23,23 @@ export async function apiRequest<T>(
     credentials: "include",
   };
 
-  const res = await fetch(url, config);
-
-  const contentType = res.headers.get("content-type") || "";
+  // Shows the "waking up the server" notice if this takes more than a few seconds
+  const done = trackRequest();
+  let res: Response;
   let data: unknown = null;
 
-  if (contentType.includes("application/json")) {
-    data = await res.json().catch(() => null);
-  } else {
-    data = await res.text().catch(() => null);
+  try {
+    res = await fetch(url, config);
+
+    const contentType = res.headers.get("content-type") || "";
+
+    if (contentType.includes("application/json")) {
+      data = await res.json().catch(() => null);
+    } else {
+      data = await res.text().catch(() => null);
+    }
+  } finally {
+    done();
   }
 
   if (!res.ok) {

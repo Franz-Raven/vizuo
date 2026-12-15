@@ -1,4 +1,5 @@
 "use client";
+import AppImage from "@/components/ui/app-image";
 
 import { useState, ComponentType } from "react";
 import { AdminUser, UserRole, UserStatus } from "@/types/admin";
@@ -107,7 +108,8 @@ export default function UserTable({
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-10 rounded-full overflow-hidden bg-muted flex items-center justify-center flex-shrink-0">
                         {user.avatar ? (
-                          <img
+                          <AppImage
+                            variant="avatar"
                             src={user.avatar}
                             alt={user.username}
                             className="h-full w-full object-cover"

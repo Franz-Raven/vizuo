@@ -1,4 +1,5 @@
 "use client";
+import AppImage from "@/components/ui/app-image";
 
 import { useState, useEffect } from "react";
 import { Palette, MoreVertical, Flag, Share2 } from "lucide-react";
@@ -121,7 +122,8 @@ export default function AssetViewerModal({
             <div className="flex items-center gap-3">
               <div className="h-12 w-12 rounded-full overflow-hidden bg-muted flex items-center justify-center">
                 {avatarUrl ? (
-                  <img
+                  <AppImage
+                    variant="avatar"
                     src={avatarUrl}
                     alt={creator}
                     className="h-full w-full object-cover"
@@ -201,10 +203,11 @@ export default function AssetViewerModal({
 
           <div className="flex flex-col md:flex-row gap-4 h-[70vh]">
             <div className="relative w-full md:w-1/2 rounded-xl bg-card border border-border flex items-center justify-center overflow-hidden">
-              <img
+              <AppImage
+                variant="full"
                 src={imageUrl}
                 alt={title}
-                className="max-h-full max-w-full object-contain"
+                className="h-auto w-auto max-h-full max-w-full object-contain"
               />
             </div>
             <div className="w-full md:w-1/2 rounded-xl bg-card border border-border p-4 flex flex-col overflow-hidden">

@@ -1,4 +1,5 @@
 "use client";
+import AppImage from "@/components/ui/app-image";
 
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
@@ -63,7 +64,8 @@ function SortableImageItem({ img, onRemove, organizeMode }: { img: SavedImage; o
             : "border-border"
         }`}
       >
-        <img
+        <AppImage
+          variant="thumb"
           src={img.thumbnailUrl}
           alt={img.title}
           className="w-full h-full object-cover"
@@ -130,7 +132,6 @@ export default function MoodboardViewPage() {
       
       // Check if current user is the owner
       const currentUserId = user?.id;
-      console.log("Current userId:", currentUserId, "Moodboard userId:", data.userId);
       setIsOwner(data.userId === currentUserId);
 
       // Load images

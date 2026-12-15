@@ -40,7 +40,6 @@ export default function SubscriptionModal({ isOpen, onClose, onSubscriptionChang
         setCurrentSubscription(subscriptionData);
       } catch (err) {
         console.error("Failed to load current subscription", err);
-        console.log('Could not load current subscription (user may not be logged in)');
       }
     } catch (error) {
       console.error('Failed to load plans:', error);
@@ -159,7 +158,7 @@ export default function SubscriptionModal({ isOpen, onClose, onSubscriptionChang
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
       <div className="relative w-full max-w-6xl my-auto">
         {/* Header */}
         <div className="text-center mb-8">
@@ -201,7 +200,7 @@ export default function SubscriptionModal({ isOpen, onClose, onSubscriptionChang
                     {/* Current Plan Badge */}
                     {isCurrentPlan && (
                       <div className="absolute top-4 right-4 z-10">
-                        <div className="px-3 py-1 bg-blue-500/90 backdrop-blur-sm text-white text-xs font-bold rounded-full shadow-lg">
+                        <div className="px-3 py-1 bg-blue-500/90 text-white text-xs font-bold rounded-full shadow-lg">
                           CURRENT
                         </div>
                       </div>
@@ -211,7 +210,7 @@ export default function SubscriptionModal({ isOpen, onClose, onSubscriptionChang
                     <div className={`absolute inset-0 bg-gradient-to-t ${getPlanColor(plan.name)} to-transparent`}></div>
 
                     {/* Glassmorphism Card */}
-                    <div className="relative p-6 bg-black/40 backdrop-blur-xl border border-white/10 h-full flex flex-col shadow-xl">
+                    <div className="relative p-6 bg-black/55 border border-white/10 h-full flex flex-col shadow-xl">
                       {/* Icon with Glow */}
                       <div className="flex justify-center mb-4">
                         <div className={`text-white ${getPlanIconGlow(plan.name)}`}>
@@ -282,11 +281,11 @@ export default function SubscriptionModal({ isOpen, onClose, onSubscriptionChang
                       {/* Subscribe Button */}
                       {isBasicPlan ? (
                         isCurrentPlan ? (
-                          <div className="w-full py-3 px-4 rounded-lg font-semibold bg-white/20 text-white/50 cursor-not-allowed backdrop-blur-sm text-center">
+                          <div className="w-full py-3 px-4 rounded-lg font-semibold bg-white/20 text-white/50 cursor-not-allowed text-center">
                             Current Plan
                           </div>
                         ) : (
-                          <div className="w-full py-3 px-4 rounded-lg font-semibold bg-white/10 text-white/80 backdrop-blur-sm text-center">
+                          <div className="w-full py-3 px-4 rounded-lg font-semibold bg-white/10 text-white/80 text-center">
                             Free Plan
                           </div>
                         )
@@ -294,7 +293,7 @@ export default function SubscriptionModal({ isOpen, onClose, onSubscriptionChang
                         <button
                           onClick={() => handleSubscribeClick(plan.id)}
                           disabled={isCurrentPlan || subscribing === plan.id}
-                          className={`w-full py-3 px-4 rounded-lg font-semibold transition-all duration-200 backdrop-blur-sm ${
+                          className={`w-full py-3 px-4 rounded-lg font-semibold transition-all duration-200 ${
                             isCurrentPlan
                               ? 'bg-white/20 text-white/50 cursor-not-allowed'
                               : subscribing === plan.id
@@ -324,7 +323,7 @@ export default function SubscriptionModal({ isOpen, onClose, onSubscriptionChang
 
         {/* Current Subscription Info */}
         {currentSubscription && !loading && (
-          <div className="mt-6 p-4 rounded-xl bg-white/10 backdrop-blur-xl border border-white/20">
+          <div className="mt-6 p-4 rounded-xl bg-white/10 border border-white/20">
             <div className="text-center text-sm text-white/80">
               {currentSubscription.status === 'active' && (
                 <>
@@ -358,14 +357,14 @@ export default function SubscriptionModal({ isOpen, onClose, onSubscriptionChang
                   setShowConfirmDialog(false);
                   setSelectedPlanId(null);
                 }}
-                className="flex-1 px-4 py-2 bg-white/10 border border-white/30 rounded-lg font-medium text-white hover:bg-white/20 transition-colors backdrop-blur-sm"
+                className="flex-1 px-4 py-2 bg-white/10 border border-white/30 rounded-lg font-medium text-white hover:bg-white/20 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmSubscription}
                 disabled={subscribing !== null}
-                className="flex-1 px-4 py-2 bg-white/20 border border-white/30 hover:bg-white/30 rounded-lg font-medium text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed backdrop-blur-sm"
+                className="flex-1 px-4 py-2 bg-white/20 border border-white/30 hover:bg-white/30 rounded-lg font-medium text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {subscribing ? 'Processing...' : 'Confirm'}
               </button>

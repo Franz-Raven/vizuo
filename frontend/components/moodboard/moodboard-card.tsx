@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import AppImage from "@/components/ui/app-image";
 import { useRouter } from "next/navigation";
 import { Moodboard } from "@/types/moodboard";
 
@@ -29,33 +29,30 @@ export default function MoodboardCard({ board, thumbnails }: MoodboardCardProps)
           <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-1 p-1">
             <div className="col-span-1 row-span-2 rounded-xl overflow-hidden bg-card/40">
               {t0 && (
-                <Image
+                <AppImage
+                  variant="thumb"
                   src={t0}
                   alt={board.name}
-                  width={400}
-                  height={400}
                   className="w-full h-full object-cover"
                 />
               )}
             </div>
             <div className="rounded-xl overflow-hidden bg-card/40">
               {t1 && (
-                <Image
+                <AppImage
+                  variant="thumb"
                   src={t1}
                   alt={board.name}
-                  width={400}
-                  height={400}
                   className="w-full h-full object-cover"
                 />
               )}
             </div>
             <div className="rounded-xl overflow-hidden bg-card/40">
               {t2 && (
-                <Image
+                <AppImage
+                  variant="thumb"
                   src={t2}
                   alt={board.name}
-                  width={400}
-                  height={400}
                   className="w-full h-full object-cover"
                 />
               )}

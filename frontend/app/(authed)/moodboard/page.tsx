@@ -1,16 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Header from "@/components/header";
 import BackgroundBlobs from "@/components/background-blobs";
 import {
-    getMoodboards,
     createMoodboard,
     assignSavedImagesToMoodboard
 } from "@/lib/api/moodboard";
-import { getSavedImages } from "@/lib/api/save-image";
-import { Moodboard, MoodboardCreatePayload } from "@/types/moodboard";
-import { SavedImage } from "@/types/save-image";
+import { useMoodboards, useSavedImages } from "@/lib/swr";
+import { MoodboardCreatePayload } from "@/types/moodboard";
 import MoodboardCard from "@/components/moodboard/moodboard-card";
 import SavedImageCard from "@/components/moodboard/saved-image-card";
 import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
@@ -18,32 +16,13 @@ import OrganizeModal from "@/components/moodboard/organize-modal";
 import CreateMoodboardModal from "@/components/moodboard/create-moodboard-modal";
 
 export default function MoodboardPage() {
-    const [moodboards, setMoodboards] = useState<Moodboard[]>([]);
-    const [savedImages, setSavedImages] = useState<SavedImage[]>([]);
-    const [loading, setLoading] = useState(true);
+    // Cached across pages: coming back here shows the lists instantly, then refreshes them
+    const { moodboards, setMoodboards, isLoading: loadingBoards } = useMoodboards();
+    const { savedImages, isLoading: loadingSaved } = useSavedImages();
+    const loading = loadingBoards || loadingSaved;
     const [isOrganizeOpen, setIsOrganizeOpen] = useState(false);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [creating, setCreating] = useState(false);
-
-    useEffect(() => {
-        async function loadData() {
-            try {
-                const [boards, saved] = await Promise.all([
-                    getMoodboards(),
-                    getSavedImages()
-                ]);
-
-                setMoodboards(boards);
-                setSavedImages(saved);
-            } catch (err) {
-                console.error(err);
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        loadData();
-    }, []);
 
     const handleCreateMoodboard = async (payload: MoodboardCreatePayload) => {
         if (creating) return;

@@ -1,6 +1,7 @@
 package com.vizuo.backend.service;
 
 import com.cloudinary.Cloudinary;
+import com.cloudinary.api.exceptions.NotFound;
 import com.cloudinary.utils.ObjectUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -43,7 +44,8 @@ public class CloudinaryService {
             Object formatObj = uploadResult.get("format");
             String format = formatObj != null ? formatObj.toString() : null;
 
-            return new CloudinaryUploadResult(url, format);
+            return new CloudinaryUploadResult(url, format,
+                    toInteger(uploadResult.get("width")), toInteger(uploadResult.get("height")));
 
         } catch (IOException e) {
             throw new RuntimeException("Failed to upload image to Cloudinary", e);
@@ -53,6 +55,35 @@ public class CloudinaryService {
     public String uploadImage(MultipartFile file, String type) {
         CloudinaryUploadResult result = uploadImageWithMeta(file, type);
         return result.getUrl();
+    }
+
+    /**
+     * Looks up the pixel size of an already-uploaded image through the Admin API.
+     * Used to fill in sizes for images uploaded before sizes were stored.
+     * Returns {width, height}, or null if the image is not on Cloudinary or no longer exists.
+     * Throws on temporary failures (rate limit, network) so the caller can retry later.
+     */
+    @SuppressWarnings("unchecked")
+    public int[] fetchImageSize(String imageUrl) {
+        if (imageUrl == null || !imageUrl.contains("res.cloudinary.com") || !imageUrl.contains("/upload/")) {
+            return null;
+        }
+        try {
+            String publicId = extractPublicIdFromUrl(imageUrl);
+            Map<String, Object> resource = cloudinary.api().resource(publicId, ObjectUtils.emptyMap());
+            Integer width = toInteger(resource.get("width"));
+            Integer height = toInteger(resource.get("height"));
+            if (width == null || height == null) return null;
+            return new int[] { width, height };
+        } catch (NotFound e) {
+            return null;
+        } catch (Exception e) {
+            throw new RuntimeException("Cloudinary size lookup failed: " + e.getMessage(), e);
+        }
+    }
+
+    private static Integer toInteger(Object value) {
+        return value instanceof Number number ? number.intValue() : null;
     }
 
     public void deleteImage(String imageUrl) {

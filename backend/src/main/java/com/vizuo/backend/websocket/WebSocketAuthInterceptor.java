@@ -32,19 +32,15 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
             logger.debug("WebSocket CONNECT attempt");
 
         List<String> cookies = accessor.getNativeHeader("cookie");
-        logger.info("Cookies found: {}", cookies);
         String token = null;
         if (cookies != null && !cookies.isEmpty()) {
             String cookieHeader = cookies.get(0);
-            logger.info("Cookie header: {}", cookieHeader);
-            
             //parse cookies
             String[] cookiePairs = cookieHeader.split(";");
             for (String pair : cookiePairs) {
                 String[] keyValue = pair.trim().split("=", 2);
                 if (keyValue.length == 2 && "authToken".equals(keyValue[0])) {
                     token = keyValue[1];
-                    logger.info("Found authToken: {}", token.substring(0, Math.min(20, token.length())) + "...");
                     break;
                 }
             }
@@ -66,11 +62,12 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                     accessor.setUser(authentication);
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 } catch (Exception e) {
-                    logger.error("Failed to authenticate WebSocket connection", e);
+                    // Message only: the stack trace adds noise for routine expired/invalid tokens
+                    logger.warn("Failed to authenticate WebSocket connection: {}", e.getMessage());
                     SecurityContextHolder.clearContext();
                 }
             } else {
-                logger.warn("No authToken cookie found in WebSocket connection");
+                logger.debug("No authToken cookie found in WebSocket connection");
             }
         }
 

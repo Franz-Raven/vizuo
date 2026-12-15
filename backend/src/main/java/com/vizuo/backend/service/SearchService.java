@@ -396,7 +396,8 @@ public class SearchService {
                 likesCount,
                 uploaderUsername,
                 uploaderAvatar,
-                likedByCurrentUser);
+                likedByCurrentUser)
+                .withSize(image.getWidth(), image.getHeight());
     }
 
     private List<AttachmentInfo> buildAttachmentInfoList(Image image) {

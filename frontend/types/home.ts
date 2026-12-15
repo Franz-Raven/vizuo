@@ -21,4 +21,7 @@ export type ImageResponse = {
   uploaderUsername?: string | null
   uploaderAvatar?: string | null
   likedByCurrentUser?: boolean
+  /** Original pixel size (null for images uploaded before sizes were stored) */
+  width?: number | null
+  height?: number | null
 }
