@@ -55,7 +55,7 @@ export default function DeleteConfirmModal({
         {/* Message */}
         <p className="text-center text-muted-foreground mb-6">
           Are you sure you want to delete{" "}
-          <span className="font-semibold text-foreground">"{moodboardName}"</span>?
+          <span className="font-semibold text-foreground">&quot;{moodboardName}&quot;</span>?
           This action cannot be undone.
         </p>
 

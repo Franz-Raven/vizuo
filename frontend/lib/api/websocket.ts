@@ -9,7 +9,8 @@ class WebSocketService {
   connect(userId: number): Promise<void> {
     return new Promise((resolve, reject) => {
       this.client = new Client({
-        webSocketFactory: () => new SockJS('http://localhost:8080/ws'),
+        // Same-origin; next.config.ts proxies /ws/* to the backend.
+        webSocketFactory: () => new SockJS(`${window.location.origin}/ws`),
         reconnectDelay: 5000,
         heartbeatIncoming: 4000,
         heartbeatOutgoing: 4000,
@@ -42,7 +43,7 @@ class WebSocketService {
     };
   }
 
-  subscribeToTyping(conversationId: number, onTyping: (data: any) => void) {
+  subscribeToTyping(conversationId: number, onTyping: (data: { isTyping: boolean; userId: number }) => void) {
     if (!this.client) return () => {};
 
     const sub = this.client.subscribe(

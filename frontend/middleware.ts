@@ -45,5 +45,6 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/public).*)"],
+  // api/ and ws/ are proxied to the backend, which does its own auth checks.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/|ws/).*)"],
 }

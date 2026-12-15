@@ -21,3 +21,9 @@ export async function searchHomeAssets(query: string, limit = 15, cursor?: strin
     method: "GET"
   });
 }
+
+export async function getHomeAssetById(id: number) {
+  return apiRequest<ImageResponse>(`/images/${id}`, {
+    method: "GET"
+  });
+}
